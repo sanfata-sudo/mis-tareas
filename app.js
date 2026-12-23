@@ -39,7 +39,7 @@ function repLabel(r) {
 
 /* ===== estado ===== */
 let KEY = cloud.on ? 'todo.cloud.pending' : 'todo.v1';
-const COLORS = ['#2564cf', '#d13438', '#e3a008', '#107c10', '#8764b8', '#038387', '#c239b3', '#605e5c'];
+const COLORS = ['#4f46e5', '#0f766e', '#be123c', '#b45309', '#7c3aed', '#0369a1', '#15803d', '#57534e'];
 const BGS = [['none', 'Sin fondo', '#999'], ['blue', 'Azul', '#2d6fc4'], ['green', 'Verde', '#3f9a5e'], ['purple', 'Violeta', '#7b4fc0'], ['sunset', 'Atardecer', '#e0771a'], ['night', 'Noche', '#1e293b'], ['rose', 'Rosa', '#d6407f'], ['l-sand', 'Arena', '#f3ead8'], ['l-mint', 'Menta', '#dff3e8'], ['l-sky', 'Cielo', '#dcebfa'], ['l-lav', 'Lavanda', '#ebe3f7'], ['l-peach', 'Melocotón', '#fde6d8'], ['l-pearl', 'Gris perla', '#eceff1']];
 // Fondo: el de la lista; si no tiene, el fondo general de Ajustes. Admite un color propio (#rrggbb).
 function applyBg(m, bg) {
@@ -88,13 +88,33 @@ const fileLoad = a => cloud.on ? cloud.download(a) : fileGet(a.id);
 const fileRemove = (t, a) => cloud.on ? cloud.remove(t, a) : fileDel(a.id);
 
 /* ===== vistas ===== */
-const SMART0 = [['myday', '☀️', 'Mi día'], ['important', '⭐', 'Importante'], ['planned', '📅', 'Planificado'], ['waiting', '⏸️', 'En espera'], ['all', '♾️', 'Todas']];
-const SMART = { map: f => (cloud.on ? [...SMART0, ['mine', '🙋', 'Asignadas a mí']] : SMART0).map(f), find: f => [...SMART0, ['mine', '🙋', 'Asignadas a mí'], ['dash', '📊', 'Panel e informes'], ['cal', '🗓️', 'Calendario']].find(f) };
+const svg = p => `<svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const CAL = '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>';
+const IC = {
+  myday: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+  important: svg('<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/>'),
+  planned: svg(CAL),
+  week: svg(CAL + '<path d="M7 15h4"/>'),
+  waiting: svg('<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>'),
+  all: svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
+  mine: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'),
+  dash: svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  cal: svg(CAL + '<path d="M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/>'),
+  fases: svg('<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/>'),
+  suples: svg('<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>'),
+  tpl: svg('<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>'),
+  set: svg('<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'),
+  tag: svg('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/>'),
+  search: svg('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
+};
+const SMART0 = [['myday', IC.myday, 'Mi día'], ['important', IC.important, 'Importante'], ['planned', IC.planned, 'Planificado'], ['week', IC.week, 'Esta semana'], ['waiting', IC.waiting, 'En espera'], ['all', IC.all, 'Todas']];
+const SMART = { map: f => (cloud.on ? [...SMART0, ['mine', IC.mine, 'Asignadas a mí']] : SMART0).map(f), find: f => [...SMART0, ['mine', IC.mine, 'Asignadas a mí'], ['dash', IC.dash, 'Panel e informes'], ['cal', IC.cal, 'Calendario']].find(f) };
 function viewTasks(v) {
   const ts = S.tasks;
   if (v === 'myday') return ts.filter(t => t.myDay === today());
   if (v === 'important') return ts.filter(t => t.important);
   if (v === 'planned') return ts.filter(t => t.due);
+  if (v === 'week') return ts.filter(t => t.due && dayDiff(t.due, today()) <= 6);
   if (v === 'all') return ts;
   if (v === 'waiting') return ts.filter(t => t.wait && !t.done);
   if (v === 'mine') return ts.filter(t => t.assignees.some(a => a.email === cloud.me));
@@ -129,7 +149,7 @@ function addTask(title) {
   if (v.startsWith('list:')) t.listId = v.slice(5);
   if (v === 'myday') t.myDay = today();
   if (v === 'important') t.important = true;
-  if (v === 'planned' && !t.due) t.due = today();
+  if ((v === 'planned' || v === 'week') && !t.due) t.due = today();
   if (!t.title) return;
   S.tasks.push(t); ui.newDue = ''; ui.newStar = false; save(); render(); queueSync(t.id);
 }
@@ -155,18 +175,18 @@ function delTask(t) {
 /* ===== render ===== */
 function applyTheme() {
   document.documentElement.dataset.theme = S.settings.theme;
-  document.documentElement.style.setProperty('--accent', S.settings.accent);
+  document.documentElement.style.setProperty('--accent-base', S.settings.accent);
 }
 function count(v) { return viewTasks(v).filter(t => !t.done).length; }
 function renderSide() {
   const nav = (v, ic, nm) => `<button class="nav ${ui.view === v ? 'on' : ''}" data-act="view" data-v="${esc(v)}" ${v.startsWith('list:') ? `data-drop="${esc(v.slice(5))}" draggable="true"` : ''}><span class="ic">${ic}</span><span class="nm">${esc(nm)}</span><span class="ct">${count(v) || ''}</span></button>`;
   const cb = cloud.on && cloud.me ? `<div class="cloudBadge">☁️ ${esc(cloud.me)}<br><span>${esc(cloud.status || '')}</span> <button data-act="notifs" title="Avisos">🔔${cloud.unread ? ` <b>${cloud.unread}</b>` : ''}</button> <button data-act="logout">Salir</button></div>` : '';
-  $('#side').innerHTML = cb + `<div class="nav ${ui.view === 'dash' ? 'on' : ''}" role="button" data-act="view" data-v="dash"><span class="ic">📊</span><span class="nm">Panel e informes</span></div><div class="nav ${ui.view === 'cal' ? 'on' : ''}" role="button" data-act="view" data-v="cal"><span class="ic">🗓️</span><span class="nm">Calendario</span></div><div class="nav ${ui.view === 'fases' ? 'on' : ''}" role="button" data-act="view" data-v="fases"><span class="ic">🧭</span><span class="nm">Fases de supletorias</span></div><div class="sep"></div><div class="search"><input id="q" placeholder="Buscar" value="${esc(ui.q)}"><span>🔍</span></div>` +
-    SMART.map(s => nav(s[0], s[1], s[2])).join('') + `<div class="nav ${ui.view === 'suples' ? 'on' : ''}" role="button" data-act="view" data-v="suples"><span class="ic">📈</span><span class="nm">Suples</span></div>` + '<div class="sep"></div>' +
+  $('#side').innerHTML = cb + `<div class="nav ${ui.view === 'dash' ? 'on' : ''}" role="button" data-act="view" data-v="dash"><span class="ic">${IC.dash}</span><span class="nm">Panel e informes</span></div><div class="nav ${ui.view === 'cal' ? 'on' : ''}" role="button" data-act="view" data-v="cal"><span class="ic">${IC.cal}</span><span class="nm">Calendario</span></div><div class="nav ${ui.view === 'fases' ? 'on' : ''}" role="button" data-act="view" data-v="fases"><span class="ic">${IC.fases}</span><span class="nm">Fases de supletorias</span></div><div class="sep"></div><div class="search"><input id="q" placeholder="Buscar" value="${esc(ui.q)}"><span class="sIc">${IC.search}</span></div>` +
+    SMART.map(s => nav(s[0], s[1], s[2])).join('') + `<div class="nav ${ui.view === 'suples' ? 'on' : ''}" role="button" data-act="view" data-v="suples"><span class="ic">${IC.suples}</span><span class="nm">Suples</span></div>` + '<div class="sep"></div>' +
     listsSide(nav) +
-    (allTags().length ? '<div class="sep"></div><div class="secS">Temáticas</div>' + allTags().map(g => nav('tag:' + g, '🏷️', g)).join('') : '') +
+    (allTags().length ? '<div class="sep"></div><div class="secS">Temáticas</div>' + allTags().map(g => nav('tag:' + g, IC.tag, g)).join('') : '') +
     `<button class="nav newList" data-act="newList"><span class="ic">＋</span><span class="nm">Nueva lista</span></button><button class="nav newList" data-act="grpNew"><span class="ic">▤</span><span class="nm">Nuevo grupo</span></button>
-     <div class="sideFoot"><button class="nav" data-act="templates"><span class="ic">📄</span><span class="nm">Plantillas</span><span class="ct">${S.templates.length || ''}</span></button><button class="nav" data-act="settings"><span class="ic">⚙️</span><span class="nm">Ajustes y Google Calendar</span></button><button class="nav sideHide" data-act="sideHide" title="Para volver a verlo, pulsa ☰ arriba a la izquierda"><span class="ic">«</span><span class="nm">Ocultar menú</span></button></div>`;
+     <div class="sideFoot"><button class="nav" data-act="templates"><span class="ic">${IC.tpl}</span><span class="nm">Plantillas</span><span class="ct">${S.templates.length || ''}</span></button><button class="nav" data-act="settings"><span class="ic">${IC.set}</span><span class="nm">Ajustes y Google Calendar</span></button><button class="nav sideHide" data-act="sideHide" title="Para volver a verlo, pulsa ☰ arriba a la izquierda"><span class="ic">«</span><span class="nm">Ocultar menú</span></button></div>`;
 }
 // Grupos de listas (como en To Do): son personales, se guardan en los ajustes de cada persona.
 const groups = () => (S.settings.groups ||= []), lgOf = id => (S.settings.listGroup ||= {})[id];
@@ -238,7 +258,7 @@ function renderMain() {
   if (v === 'cal') return renderCal(m);
   if (v === 'fases') return renderFases(m);
   if (v === 'suples') return renderSuples(m);
-  const sortKey = S.settings.sort[v] || (v === 'planned' ? 'due' : 'manual');
+  const sortKey = S.settings.sort[v] || (v === 'planned' || v === 'week' ? 'due' : 'manual');
   const raw = viewTasks(v), all = listFlt(raw, v), active = sorted(all.filter(t => !t.done), sortKey), done = sorted(all.filter(t => t.done), 'created').sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
   let sub = v === 'myday' ? `<span class="sub">${new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</span>` : '';
   if (list || v.startsWith('tag:')) { const rd = raw.filter(t => t.done).length, pc = Math.round(rd / Math.max(1, raw.length) * 100); sub = `<span class="sub">${rd} de ${raw.length} completadas · ${pc}%${list && cloud.on && list.members?.length > 1 ? ' · 👥 ' + list.members.length : ''}</span>${bar(pc, 'big')}`; }
@@ -252,6 +272,10 @@ function renderMain() {
     const g = { 'Atrasadas': [], 'Hoy': [], 'Mañana': [], 'Esta semana': [], 'Más adelante': [] }, t0 = today();
     active.forEach(t => { const n = dayDiff(t.due, t0); (n < 0 ? g['Atrasadas'] : n === 0 ? g['Hoy'] : n === 1 ? g['Mañana'] : n <= 7 ? g['Esta semana'] : g['Más adelante']).push(t); });
     body = Object.entries(g).filter(([, a]) => a.length).map(([k, a]) => `<div class="secH">${k} <span class="ct">${a.length}</span></div>` + a.map(t => row(t)).join('')).join('');
+  } else if (v === 'week') {
+    const g = {}, t0 = today(), dn = d => new Date(d + 'T00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+    active.forEach(t => { const n = dayDiff(t.due, t0), k = n < 0 ? 'Atrasadas' : n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : dn(t.due); (g[k] ||= []).push(t); });
+    body = Object.entries(g).map(([k, a]) => `<div class="secH">${k} <span class="ct">${a.length}</span></div>` + a.map(t => row(t)).join('')).join('');
   } else body = active.map(t => row(t)).join('');
   if (!active.length && !done.length) body = `<div class="empty">${v.startsWith('q:') ? 'Sin resultados' : 'Nada por aquí. Añade una tarea arriba.'}</div>`;
   let sugg = '';
@@ -418,6 +442,10 @@ document.addEventListener('click', async e => {
   }
 });
 document.addEventListener('keydown', e => {
+  if (!e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !e.target.isContentEditable && !document.querySelector('dialog[open]')) {
+    if (e.key === 'n' || e.key === 'N') { e.preventDefault(); if (!$('#addIn')) { ui.view = 'myday'; ui.sel = null; render(); } $('#addIn')?.focus(); return; }
+    if (e.key === '/') { e.preventDefault(); document.body.classList.remove('noside'); $('#q')?.focus(); return; }
+  }
   if (e.key === 'Enter' && e.target.id === 'addIn') { addTask(e.target.value); const i = $('#addIn'); i && i.focus(); }
   else if (e.key === 'Enter' && e.target.id === 'stepIn' && e.target.value.trim()) { const t = T(ui.sel); t.steps.push({ id: uid(), t: e.target.value.trim(), done: false }); save(); renderDetail(); renderMain(); $('#stepIn').focus(); }
   else if (e.key === 'Enter' && e.target.id === 'tagIn' && e.target.value.trim()) { const t = T(ui.sel), v = e.target.value.trim(); if (!t.tags.some(x => x.toLowerCase() === v.toLowerCase())) t.tags.push(allTags().find(x => x.toLowerCase() === v.toLowerCase()) || v); save(); render(); $('#tagIn')?.focus(); }
@@ -750,4 +778,21 @@ if (localStorage.getItem('todo.noside')) document.body.classList.add('noside');
     el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up);
   });
   drag(mk('rzL'), 'L'); drag(mk('rzR'), 'R');
+})();
+
+/* ===== aviso al abrir: tareas atrasadas y de hoy ===== */
+(() => {
+  if (sessionStorage.getItem('todo.alerted')) return;
+  let tries = 0;
+  const iv = setInterval(() => {
+    if (++tries > 12) return clearInterval(iv);
+    const pend = S.tasks.filter(t => !t.done && t.due); if (!pend.length) return;
+    clearInterval(iv); sessionStorage.setItem('todo.alerted', '1');
+    const t0 = today(), late = pend.filter(t => t.due < t0).length, now = pend.filter(t => t.due === t0).length;
+    if (!late && !now) return;
+    const el = document.createElement('div'); el.className = 'alertBar';
+    el.innerHTML = `<span>${late ? `<b>${late}</b> atrasada${late > 1 ? 's' : ''}` : ''}${late && now ? ' · ' : ''}${now ? `<b>${now}</b> para hoy` : ''}</span><button data-go>Ver</button><button data-x aria-label="Cerrar">✕</button>`;
+    el.onclick = e => { if (e.target.dataset.go !== undefined) { ui.view = 'week'; ui.sel = null; render(); } if (e.target.dataset.go !== undefined || e.target.dataset.x !== undefined) el.remove(); };
+    document.body.appendChild(el);
+  }, 1000);
 })();

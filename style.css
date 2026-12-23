@@ -445,3 +445,24 @@ html[data-theme=dark] #main[data-bg^=l-] .secH{color:var(--mut)}
 .addbox input[type=date]:focus{color:var(--fg)}
 html[data-theme=dark] .addbox input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.8)}
 @media(prefers-color-scheme:dark){html[data-theme=auto] .addbox input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.8)}}
+
+/* ===== iconos de línea, acento adaptado, tarjetas compactas, aviso ===== */
+:root{--accent:var(--accent-base,#4f46e5)}
+html[data-theme=dark]{--accent:color-mix(in srgb,var(--accent-base,#4f46e5) 78%,#fff)}
+@media(prefers-color-scheme:dark){html[data-theme=auto]{--accent:color-mix(in srgb,var(--accent-base,#4f46e5) 78%,#fff)}}
+.si{width:18px;height:18px;display:block}
+.nav .ic{display:inline-flex;align-items:center;justify-content:center;width:20px;filter:none;opacity:.7}
+.nav.on .ic{color:var(--accent);opacity:1}
+.nav:hover .ic{opacity:1}
+.search .sIc{display:flex;color:var(--mut)}.search .sIc .si{width:16px;height:16px}
+.task{padding:8px 12px;margin:4px 0;gap:10px}
+.tmeta{margin-top:1px}
+.tprog{margin-top:3px}
+.mhead{padding-top:28px}
+.alertBar{position:fixed;right:20px;bottom:20px;z-index:60;display:flex;align-items:center;gap:10px;background:var(--card);color:var(--fg);padding:10px 14px;border-radius:12px;box-shadow:var(--sh2);font-size:14px}
+.alertBar b{color:var(--accent)}
+.alertBar button{border:0;background:transparent;color:var(--accent);font-weight:600;padding:4px 8px;border-radius:8px;cursor:pointer}
+.alertBar button:hover{background:var(--hover)}
+.alertBar button[data-x]{color:var(--mut);font-weight:400}
+.nav .ic:not(:has(.si)){filter:grayscale(1);opacity:.62}
+.nav:hover .ic:not(:has(.si)),.nav.on .ic:not(:has(.si)){filter:none;opacity:1}
