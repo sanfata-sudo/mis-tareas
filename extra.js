@@ -29,8 +29,8 @@ async function gevLoad(ym, interactive) {
           if (e.status === 'cancelled' || e.extendedProperties?.private?.todoId) return; // las tareas ya salen como tareas
           const allDay = !!e.start?.date, s = allDay ? e.start.date : ymd(new Date(e.start.dateTime));
           const end = allDay ? addDays(e.end.date, -1) : ymd(new Date(e.end.dateTime));
-          const time = allDay ? '' : new Date(e.start.dateTime).toTimeString().slice(0, 5);
-          for (let d = s; d <= end; d = addDays(d, 1)) (by[d] ||= []).push({ title: e.summary || '(sin título)', time: d === s ? time : '', color: c.color, link: e.htmlLink, cal: c.name });
+          const time = allDay ? '' : new Date(e.start.dateTime).toTimeString().slice(0, 5), et = allDay ? '' : new Date(e.end.dateTime).toTimeString().slice(0, 5);
+          for (let d = s; d <= end; d = addDays(d, 1)) (by[d] ||= []).push({ title: e.summary || '(sin título)', time: d === s ? time : '', allDay, t0: allDay ? '' : d === s ? time : '00:00', t1: allDay ? '' : d === end ? (et === '00:00' ? '' : et) : '24:00', color: c.color, link: e.htmlLink, cal: c.name });
         });
         page = j.nextPageToken;
       } while (page);

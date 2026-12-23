@@ -497,7 +497,7 @@ document.addEventListener('drop', e => {
   else return; save(); render();
 });
 document.addEventListener('dragend', () => { dragL = null; clearTimeout(grpTimer); grpTimer = null; });
-document.addEventListener('dragstart', e => { const r = e.target.closest?.('.task,.cchip'); if (r?.dataset.id) { drag = r.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', drag); } });
+document.addEventListener('dragstart', e => { const r = e.target.closest?.('.task,.cchip,.tgev'); if (r?.dataset.id) { drag = r.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', drag); } });
 document.addEventListener('dragend', () => { drag = null; document.querySelectorAll('.dragOver,.drop').forEach(x => x.classList.remove('dragOver', 'drop')); });
 document.addEventListener('dragover', e => {
   if (!drag) return; if (e.target.closest('[data-day]')) { e.preventDefault(); return; } const r = e.target.closest('.task'), n = e.target.closest('[data-drop]');
@@ -505,7 +505,7 @@ document.addEventListener('dragover', e => {
 });
 document.addEventListener('drop', e => {
   if (!drag) return; const t = T(drag), n = e.target.closest('[data-drop]'), r = e.target.closest('.task'), dd = e.target.closest('[data-day]');
-  if (dd) { e.preventDefault(); t.due = dd.dataset.day; save(); render(); queueSync(t.id); return; }
+  if (dd) { e.preventDefault(); t.due = dd.dataset.day; if (dd.classList.contains('tg-col')) { const bx = dd.getBoundingClientRect(), mn = Math.max(0, Math.min(1425, Math.round((e.clientY - bx.top) / 48 * 4) * 15)); t.time = String(Math.floor(mn / 60)).padStart(2, '0') + ':' + String(mn % 60).padStart(2, '0'); } else if (dd.classList.contains('tg-ad')) t.time = ''; save(); render(); queueSync(t.id); return; }
   if (n) { e.preventDefault(); t.listId = n.dataset.drop; save(); render(); toast('Movida a ' + L(t.listId).name); }
   else if (r && r.dataset.id !== drag) {
     e.preventDefault();

@@ -191,8 +191,34 @@ function renderCal(m) {
   const ln = t => L(t.listId)?.name || '';
   const chip = (t, full) => `<div class="cchip ${t.done ? 'dn' : ''} ${full ? 'full' : ''}" draggable="true" data-id="${t.id}" data-act="dash" data-do="open" style="--sc:${ST[statusOf(t)][1]}" title="${esc(t.title)} · ${esc(ln(t))}">${t.time ? `<b>${t.time}</b> ` : ''}${esc(t.title)}${full ? `<small>${esc(ln(t))}</small>` : ''}</div>`;
   const evc = (e, full) => `<a class="cchip gev ${full ? 'full' : ''}" href="${esc(e.link)}" target="_blank" rel="noopener" data-act="noop" style="--sc:${esc(e.color)}" title="${esc(e.title)} · ${esc(e.cal)}">${e.time ? `<b>${e.time}</b> ` : ''}${esc(e.title)}${full ? `<small>${esc(e.cal)}</small>` : ''}</a>`;
+  const HH = 48, hm = s => { const [h, mi] = s.split(':').map(Number); return h * 60 + mi; };
+  const lum = c => { const h = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!h) return 0; const n = parseInt(h[1], 16); return (n >> 16) * .299 + ((n >> 8) & 255) * .587 + (n & 255) * .114; };
+  const place = evs => {
+    evs.sort((a, b) => a.s - b.s || b.e - a.e); let cl = [], cend = 0;
+    const flush = () => { const ends = []; cl.forEach(v => { let c = ends.findIndex(x => x <= v.s); if (c < 0) { c = ends.length; ends.push(0); } ends[c] = v.e; v.c = c; }); cl.forEach(v => { v.n = ends.length; }); cl = []; };
+    evs.forEach(v => { if (cl.length && v.s >= cend) { flush(); cend = 0; } cl.push(v); cend = Math.max(cend, v.e); }); flush(); return evs;
+  };
+  const nowD = new Date(), nowM = nowD.getHours() * 60 + nowD.getMinutes();
+  const tgrid = days => {
+    const pos = v => `top:${v.s * HH / 60}px;height:${(v.e - v.s) * HH / 60 - 2}px;left:calc(${v.c / v.n * 100}% + 1px);width:calc(${100 / v.n}% - 3px)`;
+    const hd = days.map(ds => { const dt = parseD(ds); return `<div class="tg-dh ${ds === today() ? 'tod' : ''} ${ds === ui.calSel ? 'sel' : ''}" data-day="${ds}" data-act="calDay"><span>${dt.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')}</span><b data-act="calOpenDay" data-day="${ds}">${dt.getDate()}</b></div>`; }).join('');
+    const isAll = e => e.allDay || !e.t0;
+    const ad = days.map(ds => `<div class="tg-ad ${ds === today() ? 'tod' : ''}" data-day="${ds}" data-act="calDay">${sortT((by[ds] || []).filter(t => !t.time)).map(t => chip(t)).join('')}${(window.gevFor?.(ds) || []).filter(isAll).map(e => evc(e)).join('')}</div>`).join('');
+    const cols = days.map(ds => {
+      const evs = [];
+      (by[ds] || []).filter(t => t.time).forEach(t => { const s = hm(t.time); evs.push({ s, e: Math.min(1440, s + 60), t }); });
+      (window.gevFor?.(ds) || []).filter(e => !isAll(e)).forEach(e => { const s = hm(e.t0), en = e.t1 ? hm(e.t1) : 1440; if (en > s) evs.push({ s, e: Math.min(1440, Math.max(en, s + 30)), g: e }); });
+      const html = place(evs).map(v => v.t
+        ? `<div class="tgev ${v.t.done ? 'dn' : ''}" draggable="true" data-id="${v.t.id}" data-act="dash" data-do="open" style="${pos(v)};--sc:${ST[statusOf(v.t)][1]}" title="${esc(v.t.title)} · ${esc(ln(v.t))}"><b>${v.t.time}</b> ${esc(v.t.title)}<small>${esc(ln(v.t))}</small></div>`
+        : `<a class="tgev gev ${lum(v.g.color) > 170 ? 'lt' : ''}" href="${esc(v.g.link)}" target="_blank" rel="noopener" data-act="noop" style="${pos(v)};--sc:${esc(v.g.color)}" title="${esc(v.g.title)} · ${esc(v.g.cal)}"><b>${v.g.t0}${v.g.t1 ? '–' + v.g.t1 : ''}</b> ${esc(v.g.title)}<small>${esc(v.g.cal)}</small></a>`).join('');
+      return `<div class="tg-col ${ds === today() ? 'tod' : ''}" data-day="${ds}" data-act="calDay">${html}${ds === today() ? `<div class="tg-now" style="top:${nowM * HH / 60}px"></div>` : ''}</div>`;
+    }).join('');
+    const hours = [...Array(23)].map((_, i) => `<span style="top:${(i + 1) * HH}px">${String(i + 1).padStart(2, '0')}:00</span>`).join('');
+    return `<div class="cweek tgw"><div class="tg-body" id="tgBody"><div class="tg-head" style="--n:${days.length}"><div class="tg-gut"></div>${hd}</div><div class="tg-alld" style="--n:${days.length}"><div class="tg-gut"><span>Todo el día</span></div>${ad}</div><div class="tg-in" style="--n:${days.length}"><div class="tg-hours">${hours}</div>${cols}</div></div></div>`;
+  };
   const seg = [['month', 'Mes'], ['week', 'Semana'], ['day', 'Día']].map(([k, n]) => `<button data-act="calView" data-v="${k}" class="${view === k ? 'on' : ''}">${n}</button>`).join('');
   const d0 = parseD(ui.calSel), wd = (d0.getDay() + 6) % 7, wkStart = addDays(ui.calSel, -wd);
+  const ds7inc = () => [...Array(7)].some((_, i) => addDays(wkStart, i) === today());
   let title, grid;
   if (view === 'month') {
     const [y, mo] = ui.calMonth.split('-').map(Number), off = (new Date(y, mo - 1, 1).getDay() + 6) % 7, nd = new Date(y, mo, 0).getDate(), n = Math.ceil((off + nd) / 7) * 7;
@@ -206,17 +232,19 @@ function renderCal(m) {
     grid = `<div class="cal big"><div class="cwd">${['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(x => `<div>${x}</div>`).join('')}</div><div class="cgrid">${cells}</div></div>`;
   } else if (view === 'week') {
     const ds7 = [...Array(7)].map((_, i) => addDays(wkStart, i));
-    grid = `<div class="cweek">${ds7.map(ds => { const dt = parseD(ds), a = sortT(by[ds] || []), ev = window.gevFor?.(ds) || []; return `<div class="wcol ${ds === today() ? 'tod' : ''} ${ds === ui.calSel ? 'sel' : ''}" data-day="${ds}" data-act="calDay"><div class="whd" data-act="calOpenDay" data-day="${ds}"><span>${dt.toLocaleDateString('es-ES', { weekday: 'short' })}</span><b>${dt.getDate()}</b></div>${ev.map(e => evc(e, true)).join('')}${a.map(t => chip(t, true)).join('') || '<div class="hint wempty">—</div>'}</div>`; }).join('')}</div>`;
+    grid = tgrid(ds7);
     const a = parseD(ds7[0]), b = parseD(ds7[6]);
     title = `${a.getDate()} ${a.getMonth() !== b.getMonth() ? a.toLocaleDateString('es-ES', { month: 'short' }) + ' ' : ''}– ${b.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}`;
   } else {
     title = d0.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    grid = '';
+    grid = tgrid([ui.calSel]);
   }
   const sel = sortT(by[ui.calSel] || []), selEv = window.gevFor?.(ui.calSel) || [];
   const dayList = `<div class="secH">${view === 'day' ? 'Tareas y eventos' : fmtDate(ui.calSel)} <span class="ct">${sel.length + selEv.length}</span></div>${selEv.map(e => `<a class="gevrow" href="${esc(e.link)}" target="_blank" rel="noopener" data-act="noop"><span class="gdot" style="background:${esc(e.color)}"></span>${e.time ? `<b>${e.time}</b> ` : '<b>Todo el día</b> '}${esc(e.title)} <span class="hint">· ${esc(e.cal)}</span></a>`).join('')}${sel.map(t => row(t)).join('') || '<div class="hint">Nada este día. Escribe arriba para añadir, o arrastra una tarea a este día.</div>'}`;
   m.innerHTML = `<div class="mhead"><button class="burger" data-act="burger">☰</button><h1>🗓️ ${esc(title)}</h1><div class="tools"><span class="segm">${seg}</span><button data-act="calPrev">◀</button><button data-act="calToday">Hoy</button><button data-act="calNext">▶</button><button data-act="calDone">${ui.calDone ? '☑' : '☐'} Completadas</button>${S.settings.gcals?.length ? `<button data-act="gevLoad" title="Ver eventos de Google Calendar">${window.gevLoaded?.() ? '↻' : '📅'} Google</button>` : ''}</div></div>
     <div class="addbox"><span class="plus">＋</span><input type="text" id="addIn" placeholder="Añadir tarea · ${fmtDate(ui.calSel)}" autocomplete="off"><input type="date" id="addDue" value="${ui.newDue}" title="Fecha de vencimiento"></div>
     <div class="scroll">${grid}${dayList}</div>`;
+  const tb = m.querySelector('#tgBody');
+  if (tb) { tb.scrollTop = ui.tgTop ?? Math.max(0, (view === 'day' ? ui.calSel === today() : ds7inc()) ? (nowM / 60 - 2) * HH : 7 * HH); tb.onscroll = () => { ui.tgTop = tb.scrollTop; }; }
   window.gevEnsure?.(ui.calMonth); if (view === 'week') { const e = addDays(wkStart, 6).slice(0, 7); if (e !== ui.calMonth) window.gevEnsure?.(e); }
 }
