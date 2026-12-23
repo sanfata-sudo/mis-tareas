@@ -244,7 +244,7 @@ function renderCal(m) {
   m.innerHTML = `<div class="mhead"><button class="burger" data-act="burger">☰</button><h1>🗓️ ${esc(title)}</h1><div class="tools"><span class="segm">${seg}</span><button data-act="calPrev">◀</button><button data-act="calToday">Hoy</button><button data-act="calNext">▶</button><button data-act="calDone">${ui.calDone ? '☑' : '☐'} Completadas</button>${S.settings.gcals?.length ? `<button data-act="gevLoad" title="Ver eventos de Google Calendar">${window.gevLoaded?.() ? '↻' : '📅'} Google</button>` : ''}</div></div>
     <div class="addbox"><span class="plus">＋</span><input type="text" id="addIn" placeholder="Añadir tarea · ${fmtDate(ui.calSel)}" autocomplete="off"><input type="date" id="addDue" value="${ui.newDue}" title="Fecha de vencimiento"></div>
     <div class="scroll">${grid}${dayList}</div>`;
-  const tb = m.querySelector('#tgBody');
+  const tb = m.querySelector('#tgBody'), tkey = view + '|' + (view === 'day' ? ui.calSel : wkStart); if (ui.tgKey !== tkey) { ui.tgKey = tkey; ui.tgTop = undefined; }
   if (tb) { tb.scrollTop = ui.tgTop ?? Math.max(0, (view === 'day' ? ui.calSel === today() : ds7inc()) ? (nowM / 60 - 2) * HH : 7 * HH); tb.onscroll = () => { ui.tgTop = tb.scrollTop; }; }
   window.gevEnsure?.(ui.calMonth); if (view === 'week') { const e = addDays(wkStart, 6).slice(0, 7); if (e !== ui.calMonth) window.gevEnsure?.(e); }
 }
