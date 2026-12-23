@@ -68,8 +68,8 @@ function iosLine(t) {
   return `${t.title.replace(/[|\r\n]+/g, ' / ')}|${when}`;
 }
 function iosSend(all) {
-  const ts = S.tasks.filter(t => !t.done && (all || !t.iosSent));
-  if (!ts.length) return toast('No hay tareas nuevas que enviar');
+  const ts = S.tasks.filter(t => !t.done && (t.due || t.reminder) && (all || !t.iosSent));
+  if (!ts.length) return toast('No hay tareas nuevas con fecha que enviar');
   const url = `shortcuts://run-shortcut?name=${encodeURIComponent(IOS_SHORTCUT)}&input=text&text=${encodeURIComponent(ts.map(iosLine).join('\n'))}`;
   const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (!isIOS) {
