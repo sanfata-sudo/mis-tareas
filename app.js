@@ -260,13 +260,15 @@ function renderMain() {
   if (v === 'suples') return renderSuples(m);
   const sortKey = S.settings.sort[v] || (v === 'planned' || v === 'week' ? 'due' : 'manual');
   const raw = viewTasks(v), all = listFlt(raw, v), active = sorted(all.filter(t => !t.done), sortKey), done = sorted(all.filter(t => t.done), 'created').sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
+  if (ui.noPh === undefined) ui.noPh = localStorage.getItem('todo.noph') === '1';
+  const phOk = !!(list && typeof faseInfo === 'function' && faseInfo(list)), ph = phOk && !ui.noPh ? window.phaseView(list, all) : null;
   let sub = v === 'myday' ? `<span class="sub">${new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</span>` : '';
   if (list || v.startsWith('tag:')) { const rd = raw.filter(t => t.done).length, pc = Math.round(rd / Math.max(1, raw.length) * 100); sub = `<span class="sub">${rd} de ${raw.length} completadas · ${pc}%${list && cloud.on && list.members?.length > 1 ? ' · 👥 ' + list.members.length : ''}</span>${bar(pc, 'big')}`; }
   const menus = {
     sort: SORTS.map(s => `<button class="${sortKey === s[0] ? 'on' : ''}" data-act="sort" data-k="${s[0]}">${sortKey === s[0] ? '✓ ' : ''}${s[1]}</button>`).join(''),
     list: `${cloud.on ? '<button data-act="share">👥 Compartir lista</button>' : ''}<button data-act="editList">✎ Editar lista y tema</button><button data-act="dupList">⧉ Duplicar lista</button><button data-act="clearDone">🧹 Quitar tareas completadas</button>${list && !list.inbox ? `<button class="danger" data-act="delList">${cloud.on && list.owner !== cloud.meId ? '🚪 Salir de la lista' : '🗑 Eliminar lista'}</button>` : ''}`,
   };
-  const tools = `<div class="tools">${v === 'myday' ? `<button data-act="sugg">💡 Sugerencias</button>` : ''}<button data-act="fltToggle" class="${fltN(v) ? 'on' : ''}">⚲ Filtrar${fltN(v) ? ` (${fltN(v)})` : ''}</button><button data-act="menu" data-m="sort">⇅ Ordenar</button>${list ? '<button data-act="menu" data-m="list">⋯</button>' : ''}${ui.menu ? `<div class="menu">${menus[ui.menu]}</div>` : ''}</div>`;
+  const tools = `<div class="tools">${v === 'myday' ? `<button data-act="sugg">💡 Sugerencias</button>` : ''}${phOk ? `<button data-act="phToggle">${ui.noPh ? '▤ Por fases' : '☰ Lista plana'}</button>` : ''}<button data-act="fltToggle" class="${fltN(v) ? 'on' : ''}">⚲ Filtrar${fltN(v) ? ` (${fltN(v)})` : ''}</button><button data-act="menu" data-m="sort">⇅ Ordenar</button>${list ? '<button data-act="menu" data-m="list">⋯</button>' : ''}${ui.menu ? `<div class="menu">${menus[ui.menu]}</div>` : ''}</div>`;
   let body = '';
   if (v === 'planned') {
     const g = { 'Atrasadas': [], 'Hoy': [], 'Mañana': [], 'Esta semana': [], 'Más adelante': [] }, t0 = today();
@@ -276,7 +278,8 @@ function renderMain() {
     const g = {}, t0 = today(), dn = d => new Date(d + 'T00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
     active.forEach(t => { const n = dayDiff(t.due, t0), k = n < 0 ? 'Atrasadas' : n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : dn(t.due); (g[k] ||= []).push(t); });
     body = Object.entries(g).map(([k, a]) => `<div class="secH">${k} <span class="ct">${a.length}</span></div>` + a.map(t => row(t)).join('')).join('');
-  } else body = active.map(t => row(t)).join('');
+  } else if (ph) body = ph.html;
+  else body = active.map(t => row(t)).join('');
   if (!active.length && !done.length) body = `<div class="empty">${v.startsWith('q:') ? 'Sin resultados' : 'Nada por aquí. Añade una tarea arriba.'}</div>`;
   let sugg = '';
   if (v === 'myday' && ui.sugg) {
@@ -284,7 +287,7 @@ function renderMain() {
     sugg = `<div class="sugg"><h4>Sugerencias (vencen pronto o importantes)</h4>${sg.length ? sg.map(t => `<div class="task" data-id="${t.id}"><div class="tmain"><div class="ttitle">${esc(t.title)}</div><div class="tmeta">${metaOf(t, true)}</div></div><button class="star on" data-act="addDay" style="font-size:20px;color:var(--accent)">＋</button></div>`).join('') : '<div class="tmeta">Nada que sugerir.</div>'}</div>`;
   }
   const dn = ui.showDone[v];
-  const doneSec = done.length ? `<div class="secH" data-act="toggleDone" style="cursor:pointer">${dn ? '▾' : '▸'} Completadas <span class="ct">${done.length}</span></div>${dn ? done.map(t => row(t)).join('') : ''}` : '';
+  const dl = ph ? ph.otherDone : done, doneSec = dl.length ? `<div class="secH" data-act="toggleDone" style="cursor:pointer">${dn ? '▾' : '▸'} Completadas <span class="ct">${dl.length}</span></div>${dn ? dl.map(t => row(t)).join('') : ''}` : '';
   const canAdd = !v.startsWith('q:');
   m.innerHTML = `<div class="mhead"><button class="burger" data-act="burger">☰</button><h1>${list ? esc((list.emoji || '') + ' ' + list.name) : esc(viewTitle(v))}${sub}</h1>${tools}</div>
     ${fltBar(v)}
@@ -370,6 +373,9 @@ document.addEventListener('click', async e => {
   if (!act) return;
   const rowEl = e.target.closest('.task'), t = rowEl ? T(rowEl.dataset.id) : null, sel = T(ui.sel);
   switch (act) {
+    case 'phToggle': ui.noPh = !ui.noPh; localStorage.setItem('todo.noph', ui.noPh ? '1' : '0'); renderMain(); break;
+    case 'phOpen': { const lid = ui.view.slice(5), k = lid + ':' + b.dataset.i, cur = (ui.phOpen ||= {})[k] ?? (+b.dataset.i === faseInfo(L(lid)).fase); ui.phOpen[k] = !cur; renderMain(); break; }
+    case 'phGo': { (ui.phOpen ||= {})[ui.view.slice(5) + ':' + b.dataset.i] = true; renderMain(); document.getElementById('ph' + b.dataset.i)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
     case 'view': ui.view = b.dataset.v; ui.menu = null; ui.sugg = false; ui.q = ''; document.body.classList.remove('side'); render(); break;
     case 'burger': if (innerWidth > 860) { document.body.classList.remove('noside'); localStorage.removeItem('todo.noside'); } else document.body.classList.add('side'); break;
     case 'sideHide': document.body.classList.add('noside'); localStorage.setItem('todo.noside', '1'); break;
