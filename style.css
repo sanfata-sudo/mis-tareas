@@ -425,3 +425,23 @@ body.rzOff #rzL::after,body.rzOff #rzR::after{background:var(--viz-late)}
 .whd b{font-size:18px;color:var(--fg)}.wcol.tod .whd b{color:var(--accent)}
 .whd:hover{color:var(--accent)}.wempty{padding:4px 2px}
 @media(max-width:860px){.cweek{grid-template-columns:1fr}.wcol{min-height:0}}
+
+/* ===== pulido: modo oscuro con fondos claros, grupos, fecha rápida ===== */
+html[data-theme=dark] #main[data-bg^=l-]{background:var(--bg)!important}
+html[data-theme=dark] #main[data-bg^=l-] .mhead h1{color:var(--fg)}
+html[data-theme=dark] #main[data-bg^=l-] .mhead .sub{color:var(--accent)}
+html[data-theme=dark] #main[data-bg^=l-] .mhead button,html[data-theme=dark] #main[data-bg^=l-] .empty{color:var(--mut)}
+html[data-theme=dark] #main[data-bg^=l-] .secH{color:var(--mut)}
+@media(prefers-color-scheme:dark){
+ html[data-theme=auto] #main[data-bg^=l-]{background:var(--bg)!important}
+ html[data-theme=auto] #main[data-bg^=l-] .mhead h1{color:var(--fg)}
+ html[data-theme=auto] #main[data-bg^=l-] .mhead .sub{color:var(--accent)}
+ html[data-theme=auto] #main[data-bg^=l-] .mhead button,html[data-theme=auto] #main[data-bg^=l-] .empty,html[data-theme=auto] #main[data-bg^=l-] .secH{color:var(--mut)}
+}
+.grp .gh .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grp .gh .x{width:0;padding:0;overflow:hidden;border:0}
+.grp .gh:hover .x{width:auto;padding:0 4px}
+.addbox input[type=date]{color:var(--mut);font-size:13px;border:0;background:transparent;width:118px}
+.addbox input[type=date]:focus{color:var(--fg)}
+html[data-theme=dark] .addbox input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.8)}
+@media(prefers-color-scheme:dark){html[data-theme=auto] .addbox input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.8)}}
