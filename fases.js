@@ -1,0 +1,89 @@
+/* Tablero «Fases de supletorias».
+   Cada lista con tareas codificadas (A.1.-, C.-, K.6.-…) cae en la fase de su primera tarea pendiente.
+   Arrastrar una tarjeta a otra columna la fija a mano (se guarda en la lista y se comparte); ↺ vuelve a automático. */
+const FASES = [
+  ['Pendiente de convocar', c => c.L <= 'B'],
+  ['Convocada', c => c.L === 'C'],
+  ['Pendiente de resolución de admitidos y excluidos provisionales', c => c.L === 'D' && c.n <= 5],
+  ['Fase de reclamación (admitidos y excluidos)', c => (c.L === 'D' && c.n >= 6) || c.L === 'E'],
+  ['Pendiente de admitidos definitivos y suple provisional', c => 'FG'.includes(c.L) || (c.L === 'H' && c.n <= 5)],
+  ['Fase de reclamación (suple provisional)', c => (c.L === 'H' && c.n >= 6) || c.L === 'I'],
+  ['Pendiente de resolución de suple definitiva', c => 'JK'.includes(c.L)],
+  ['Finalizada', () => false],
+];
+const codeOf = t => { const m = t.title.match(/^\s*([A-K])\s*\.\s*(\d+)?\s*\.?\s*-/); return m ? { L: m[1], n: +(m[2] || 0) } : null; };
+function faseInfo(l) {
+  const ts = S.tasks.filter(t => t.listId === l.id).map(t => ({ t, c: codeOf(t) })).filter(x => x.c)
+    .sort((a, b) => a.c.L.localeCompare(b.c.L) || a.c.n - b.c.n);
+  if (ts.length < 5) return null;
+  const next = ts.find(x => !x.t.done), done = ts.filter(x => x.t.done);
+  const auto = next ? FASES.findIndex(f => f[1](next.c)) : FASES.length - 1, manual = Number.isInteger(l.phase);
+  return { auto, fase: manual ? l.phase : auto, manual, next: next?.t, done: done.length, total: ts.length,
+    pct: Math.round(done.length / ts.length * 100), last: Math.max(0, ...done.map(x => x.t.completedAt || 0)) };
+}
+function renderFases(m) {
+  m.dataset.bg = 'none'; m.style.background = '';
+  const items = S.lists.map(l => ({ l, f: faseInfo(l) })).filter(x => x.f);
+  const card = ({ l, f }) => {
+    const d = f.last ? dayDiff(today(), ymd(new Date(f.last))) : null;
+    return `<div class="fcard" draggable="true" data-fl="${l.id}" data-act="faseOpen">
+      <div class="fn">${esc(l.emoji || '')} ${esc(l.name)}</div>
+      <div class="fx" title="${esc(f.next?.title || '')}">${f.next ? '▸ ' + esc(f.next.title) : '✓ Todo hecho'}</div>
+      ${f.next?.wait ? `<div class="waitc">⏸ Espera: ${esc(f.next.wait)}</div>` : ''}
+      <div class="tprog">${bar(f.pct)}<span>${f.done}/${f.total}</span></div>
+      <div class="fm">${d !== null ? `último paso hace ${d} d` : 'sin empezar'}${f.manual ? ` · 📌 a mano <button class="x" data-act="faseAuto" title="Volver a automático (según las tareas)">↺</button>` : ''}${f.manual && f.auto !== f.fase ? ` <span class="over" title="Según las tareas iría en: ${esc(FASES[f.auto][0])}">≠ tareas</span>` : ''}</div></div>`;
+  };
+  m.innerHTML = `<div class="mhead"><button class="burger" data-act="burger">☰</button><h1>🧭 Fases de supletorias<span class="sub">${items.length} listas · la fase sale de la primera tarea pendiente (A…K) · arrastra una tarjeta para fijarla a mano</span></h1></div>
+    <div class="scroll fboard" id="scroll">${FASES.map((f, i) => { const cs = items.filter(x => x.f.fase === i); return `<section class="fcol" data-fase="${i}"><h3><b>${i + 1}</b><span>${esc(f[0])}</span><em>${cs.length}</em></h3>${cs.map(card).join('') || '<div class="hint fempty">—</div>'}</section>`; }).join('')}</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act="faseAuto"],[data-act="faseOpen"]'); if (!b) return;
+  const l = L(b.closest('[data-fl]').dataset.fl); if (!l) return;
+  if (b.dataset.act === 'faseAuto') { e.stopPropagation(); delete l.phase; save(); renderMain(); }
+  else { ui.view = 'list:' + l.id; ui.sel = null; render(); }
+});
+let fdrag = null;
+document.addEventListener('dragstart', e => { const c = e.target.closest?.('.fcard'); if (c) { fdrag = c.dataset.fl; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', fdrag); } });
+document.addEventListener('dragover', e => { if (!fdrag) return; const col = e.target.closest('.fcol'); document.querySelectorAll('.fcol.drop').forEach(x => x.classList.remove('drop')); if (col) { e.preventDefault(); col.classList.add('drop'); } });
+document.addEventListener('drop', e => {
+  if (!fdrag) return; const col = e.target.closest('.fcol'), l = L(fdrag); fdrag = null; if (!col || !l) return; e.preventDefault();
+  const i = +col.dataset.fase, f = faseInfo(l); if (i === f.auto) delete l.phase; else l.phase = i;
+  save(); renderMain(); toast(`${l.name} → ${FASES[i][0]}`);
+});
+document.addEventListener('dragend', () => { fdrag = null; document.querySelectorAll('.fcol.drop').forEach(x => x.classList.remove('drop')); });
+
+/* Vista «Suples»: gráficas y tabla de las supletorias (las mismas listas del tablero de fases). */
+const PARADA = 30; // días sin completar ningún paso para considerarla parada
+function renderSuples(m) {
+  m.dataset.bg = 'none'; m.style.background = '';
+  const g = ui.supGrp || '', all = S.lists.map(l => ({ l, f: faseInfo(l) })).filter(x => x.f);
+  const items = all.filter(x => !g || (g === 'none' ? !groups().some(z => z.id === lgOf(x.l.id)) : lgOf(x.l.id) === g));
+  const days = x => x.f.last ? dayDiff(today(), ymd(new Date(x.f.last))) : null;
+  const fin = items.filter(x => x.f.fase === FASES.length - 1).length, curso = items.length - fin;
+  const paradas = items.filter(x => x.f.fase < FASES.length - 1 && (days(x) ?? 999) > PARADA);
+  const espera = items.filter(x => x.f.next?.wait).length;
+  const media = items.length ? Math.round(items.reduce((a, x) => a + x.f.pct, 0) / items.length) : 0;
+  const k = (v, l, cls = '') => `<div class="kpi ${cls}"><b>${v}</b><span>${l}</span></div>`;
+  const hbar = (name, v, max, label, color = 'var(--viz-s1)', id = '') => `<div class="hb" ${id ? `data-act="faseOpen" data-fl="${id}" style="cursor:pointer"` : ''}><div class="hl" title="${esc(name)}">${esc(name)}</div><div class="ht one"><i style="flex:none;width:${max ? v / max * 100 : 0}%;background:${color}" title="${esc(name)}: ${esc(label)}"></i></div><div class="hv wide">${esc(label)}</div></div>`;
+  const porFase = FASES.map((f, i) => items.filter(x => x.f.fase === i).length), mxF = Math.max(1, ...porFase);
+  const prog = [...items].sort((a, b) => b.f.pct - a.f.pct);
+  const stalled = items.filter(x => x.f.fase < FASES.length - 1).sort((a, b) => (days(b) ?? 999) - (days(a) ?? 999)).slice(0, 15), mxD = Math.max(1, ...stalled.map(x => days(x) ?? 0));
+  const grs = [...groups().map(z => [z.id, z.name]), ['none', '(sin grupo)']].map(([id, name]) => { const a = all.filter(x => id === 'none' ? !groups().some(z => z.id === lgOf(x.l.id)) : lgOf(x.l.id) === id); return { name, n: a.length, pct: a.length ? Math.round(a.reduce((s, x) => s + x.f.pct, 0) / a.length) : 0 }; }).filter(r => r.n);
+  const sel = `<select id="supGrp"><option value="">Todos</option>${groups().map(z => `<option value="${z.id}" ${g === z.id ? 'selected' : ''}>${esc(z.name)}</option>`).join('')}<option value="none" ${g === 'none' ? 'selected' : ''}>(sin grupo)</option></select>`;
+  const sit = x => { const d = days(x); return x.f.fase === FASES.length - 1 ? 'fin' : x.f.next?.wait ? 'wait' : (d ?? 999) > PARADA ? 'stop' : 'go'; };
+  const row = x => { const d = days(x); return `<tr data-act="faseOpen" data-fl="${x.l.id}" data-fase="${x.f.fase}" data-sit="${sit(x)}" data-txt="${esc((x.l.name + ' ' + (groups().find(z => z.id === lgOf(x.l.id))?.name || '') + ' ' + (x.f.next?.title || '')).toLowerCase())}" style="cursor:pointer"><td>${esc((x.l.emoji || '') + ' ' + x.l.name)}</td><td>${esc(groups().find(z => z.id === lgOf(x.l.id))?.name || '–')}</td><td>${x.f.fase + 1}. ${esc(FASES[x.f.fase][0])}${x.f.manual ? ' 📌' : ''}</td><td>${esc(x.f.next?.title || '✓ Todo hecho')}${x.f.next?.wait ? ` <span class="waitc">⏸ ${esc(x.f.next.wait)}</span>` : ''}</td><td class="pc">${bar(x.f.pct)}<span>${x.f.pct}%</span></td><td class="${d !== null && d > PARADA && x.f.fase < FASES.length - 1 ? 'over' : ''}">${d === null ? '–' : d + ' d'}</td></tr>`; };
+  m.innerHTML = `<div class="mhead"><button class="burger" data-act="burger">☰</button><h1>📈 Suples<span class="sub">${items.length} supletorias · datos sacados de sus tareas A…K</span></h1><div class="tools"><label class="hint">Grupo ${sel}</label><button data-act="view" data-v="fases">🧭 Ver tablero</button></div></div>
+  <div class="scroll dash" id="scroll"><div class="dgrid">
+    <section class="dcard wide"><div class="kpis">${k(items.length, 'Supletorias')}${k(curso, 'En curso')}${k(fin, 'Finalizadas', 'ok')}${k(paradas.length, `Paradas (+${PARADA} d)`, paradas.length ? 'bad' : '')}${k(espera, 'En espera')}${k(media + '%', 'Progreso medio')}</div><div class="gp"><span>Progreso medio</span><b>${media}%</b></div>${bar(media, 'big')}</section>
+    ${card('Supletorias por fase', FASES.map((f, i) => hbar(`${i + 1}. ${f[0]}`, porFase[i], mxF, String(porFase[i]))).join(''))}
+    ${card('Progreso por grupo', grs.map(r => hbar(`${r.name} (${r.n})`, r.pct, 100, r.pct + '%')).join('') || '<p class="hint">Sin datos.</p>')}
+    ${card('Progreso por supletoria', prog.map(x => hbar(x.l.name, x.f.pct, 100, `${x.f.done}/${x.f.total}`, 'var(--viz-s1)', x.l.id)).join(''), 'wide')}
+    ${card(`Días sin avanzar (las 15 más paradas)`, `<p class="hint">Días desde el último paso completado. En rojo, más de ${PARADA} días.</p>` + stalled.map(x => { const d = days(x); return hbar(x.l.name, d ?? mxD, mxD, d === null ? 'sin empezar' : (d > PARADA ? '! ' : '') + d + ' d', d === null || d > PARADA ? 'var(--viz-late)' : 'var(--viz-todo)', x.l.id); }).join(''), 'wide')}
+    ${card('Detalle', `<div class="dfbar sflt"><label>Buscar<input id="sfQ" placeholder="supletoria, grupo o paso…"></label><label>Fase<select id="sfF"><option value="">Todas</option>${FASES.map((f, i) => `<option value="${i}">${i + 1}. ${esc(f[0])}</option>`).join('')}</select></label><label>Situación<select id="sfS"><option value="">Todas</option><option value="go">En marcha</option><option value="stop">Paradas (+${PARADA} d)</option><option value="wait">En espera</option><option value="fin">Finalizadas</option></select></label><span class="hint" id="sfN"></span></div><div class="tw"><table class="tt"><thead><tr><th>Supletoria</th><th>Grupo</th><th>Fase</th><th>Siguiente paso</th><th>Progreso</th><th>Sin avanzar</th></tr></thead><tbody>${[...items].sort((a, b) => a.f.fase - b.f.fase || a.l.name.localeCompare(b.l.name)).map(row).join('')}</tbody></table></div>`, 'wide')}
+  </div></div>`;
+  $('#supGrp').onchange = e => { ui.supGrp = e.target.value; renderMain(); };
+  // Filtro de la tabla Detalle: oculta filas sin volver a pintar la vista (así no se pierde lo que escribes).
+  const sf = ui.supF ||= { q: '', f: '', s: '' }; $('#sfQ').value = sf.q; $('#sfF').value = sf.f; $('#sfS').value = sf.s;
+  const apply = () => { let n = 0; m.querySelectorAll('tr[data-sit]').forEach(tr => { const ok = (!sf.q || tr.dataset.txt.includes(sf.q.toLowerCase())) && (sf.f === '' || tr.dataset.fase === sf.f) && (!sf.s || tr.dataset.sit === sf.s); tr.style.display = ok ? '' : 'none'; n += ok; }); $('#sfN').textContent = `${n} de ${items.length}`; };
+  $('#sfQ').oninput = e => { sf.q = e.target.value; apply(); }; $('#sfF').onchange = e => { sf.f = e.target.value; apply(); }; $('#sfS').onchange = e => { sf.s = e.target.value; apply(); }; apply();
+}

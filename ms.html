@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Mis Tareas · Microsoft</title></head>
+<body style="font-family:system-ui;padding:24px">Conectado. Puedes cerrar esta ventana.
+<script>
+  const r = Object.fromEntries(new URLSearchParams(location.search));
+  localStorage.setItem('ms.result', JSON.stringify(r));
+  try { window.opener && window.opener.postMessage({ ms: r }, location.origin); } catch (e) { }
+  setTimeout(() => window.close(), 300);
+</script></body></html>

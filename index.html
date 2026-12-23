@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mis Tareas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#2564cf">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="side"></aside>
+  <main id="main"></main>
+  <section id="detail" class="closed"></section>
+</div>
+<div id="scrim"></div>
+<div id="auth">
+  <div class="authBox">
+    <img src="icon.svg" width="64" height="64" alt="">
+    <h2>Mis Tareas</h2>
+    <button class="primary" id="authGoogle">Entrar con Google</button>
+    <div class="or">o con enlace al correo</div>
+    <input type="email" id="authEmail" placeholder="tu@correo.com" autocomplete="email">
+    <button id="authMail">Enviarme el enlace</button>
+    <p id="authMsg" class="hint"></p>
+  </div>
+</div>
+
+<dialog id="listDlg">
+  <form method="dialog" id="listForm">
+    <h3 id="listDlgTitle">Nueva lista</h3>
+    <label>Nombre <input id="lfName" required maxlength="60" autocomplete="off"></label>
+    <label>Emoji <input id="lfEmoji" maxlength="4" placeholder="📋" autocomplete="off"></label>
+    <label>Grupo <select id="lfGroup"></select></label>
+    <label>Color <div id="lfColors" class="swatches"></div></label>
+    <label>Fondo <div id="lfBgs" class="swatches"></div></label>
+    <label class="bgOwn">O elige un color <input type="color" id="lfBgC"></label>
+    <div class="dlgBtns"><button type="button" data-act="closeDlg">Cancelar</button><button class="primary" value="ok">Guardar</button></div>
+  </form>
+</dialog>
+
+<dialog id="setDlg">
+  <div class="setBody">
+    <h3>Ajustes</h3>
+    <h4>Apariencia</h4>
+    <label>Tema
+      <select id="sTheme"><option value="auto">Automático</option><option value="light">Claro</option><option value="dark">Oscuro</option></select>
+    </label>
+    <label>Color de acento <div id="sAccents" class="swatches"></div></label>
+    <label>Fondo general (vistas y listas sin fondo propio) <div id="sBgs" class="swatches"></div></label>
+    <label class="bgOwn">O elige un color <input type="color" id="sBgC"></label>
+    <h4>Google Calendar</h4>
+    <p class="hint">Las tareas con fecha de vencimiento se crean como eventos en tu calendario (con hora si la tienen, si no, de todo el día).
+      Necesitas un <b>ID de cliente OAuth</b> de Google Cloud (ver README.md, 5 minutos).</p>
+    <label>ID de cliente de Google <input id="sClient" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off"></label>
+    <label>Calendario (ID) <input id="sCal" placeholder="primary" autocomplete="off"></label>
+    <label class="row"><input type="checkbox" id="sSync"> Sincronizar automáticamente al guardar</label>
+    <div class="dlgBtns left">
+      <button id="gConnect" class="primary">Conectar con Google</button>
+      <button id="gSyncAll">Sincronizar todo</button>
+      <button id="gDisconnect">Desconectar</button>
+    </div>
+    <p id="gStatus" class="hint"></p>
+    <div class="dlgBtns left"><button id="gCalsBtn">Elegir calendarios para ver en el Calendario</button></div>
+    <div id="gCals"></div>
+    <h4>iPhone (Recordatorios)</h4>
+    <p class="hint">Desde el iPhone, envía tus tareas pendientes a la app Recordatorios. Necesitas crear una vez el atajo «Mis Tareas».</p>
+    <div class="dlgBtns left"><button id="iosSend" class="primary">Enviar a Recordatorios</button><button id="iosAll">Reenviar todas</button><button id="iosHelp">Cómo crear el atajo</button></div>
+    <h4>Microsoft To Do</h4>
+    <p class="hint">Copia tus listas y tareas de To Do (pasos, notas, fechas, importantes y completadas). Puedes repetirlo con otra cuenta: no se duplican.</p>
+    <div class="dlgBtns left"><button id="msImport" class="primary">Importar desde To Do</button></div>
+    <input type="file" id="msFile" accept="application/json" hidden>
+    <p id="msStatus" class="hint"></p>
+    <h4>Recordatorios</h4>
+    <div class="dlgBtns left"><button id="nPerm">Activar notificaciones</button></div>
+    <p class="hint">Los avisos suenan mientras la app está abierta (pestaña o app instalada).</p>
+    <h4>Copia de seguridad</h4>
+    <div class="dlgBtns left"><button id="bExport">Exportar JSON</button><button id="bImport">Importar JSON</button></div>
+    <input type="file" id="bFile" accept="application/json" hidden>
+    <div class="dlgBtns"><button class="primary" data-act="closeDlg">Cerrar</button></div>
+  </div>
+</dialog>
+
+<dialog id="iosDlg">
+  <h3>Crear el atajo «Mis Tareas» en el iPhone</h3>
+  <p class="hint">Solo una vez. Abre la app <b>Atajos</b> y pulsa <b>+</b>. Nombre del atajo: <b>Mis Tareas</b> (exacto).</p>
+  <ol class="steps">
+    <li>Añade la acción <b>Dividir texto</b>. Toca «Texto» y elige <b>Entrada del atajo</b>. Separador: <b>Saltos de línea</b>.</li>
+    <li>Añade <b>Repetir con cada</b>, con <b>Texto dividido</b>.</li>
+    <li>Dentro del bucle, añade otra vez <b>Dividir texto</b>: texto <b>Elemento repetido</b>, separador <b>Personalizado</b> y escribe <b>|</b></li>
+    <li>Añade <b>Obtener elemento de la lista</b>: <b>Primer elemento</b> de ese último <b>Texto dividido</b>. Esto es el título.</li>
+    <li>Añade <b>Obtener elemento de la lista</b>: <b>Elemento en el índice 2</b> del mismo <b>Texto dividido</b>.</li>
+    <li>Añade <b>Obtener fechas de la entrada</b> con el elemento del paso 5.</li>
+    <li>Añade <b>Si</b>: <b>Fechas</b> <b>tiene algún valor</b>.</li>
+    <li>Dentro de «Si»: <b>Añadir recordatorio nuevo</b>. Título: el elemento del paso 4. Activa <b>Alerta</b> y pon <b>Fechas</b>.</li>
+    <li>En «De lo contrario»: <b>Añadir recordatorio nuevo</b> con el elemento del paso 4, sin alerta.</li>
+    <li>Si Atajos pregunta qué recibe el atajo, elige <b>Texto</b>.</li>
+  </ol>
+  <p class="hint">Luego, en Mis Tareas del iPhone: Ajustes → <b>Enviar a Recordatorios</b>. Solo se envían las tareas pendientes que no se habían enviado.</p>
+  <div class="dlgBtns"><button class="primary" data-act="closeDlg">Cerrar</button></div>
+</dialog>
+
+<dialog id="shareDlg"><div id="shareBody"></div><div class="dlgBtns"><button class="primary" data-act="closeDlg">Cerrar</button></div></dialog>
+<dialog id="notifDlg"><h3>Avisos</h3><div id="notifList"></div><div class="dlgBtns"><button class="primary" data-act="closeDlg">Cerrar</button></div></dialog>
+<dialog id="tplDlg">
+  <h3>Plantillas de tareas</h3>
+  <div id="tplList"></div>
+  <div class="dlgBtns"><button class="primary" data-act="closeDlg">Cerrar</button></div>
+</dialog>
+<input type="file" id="mailIn" accept=".eml,.msg,*/*" multiple hidden>
+<div id="toast"></div>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script src="cloud.js"></script>
+<script src="app.js"></script>
+<script src="panel.js"></script>
+<script src="extra.js"></script>
+<script src="fases.js"></script>
+</body>
+</html>
