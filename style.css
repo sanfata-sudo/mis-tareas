@@ -477,3 +477,6 @@ html[data-theme=dark]{--accent:color-mix(in srgb,var(--accent-base,#4f46e5) 78%,
 
 .sideHide{margin:0 0 4px;color:var(--mut);font-size:13px}
 .sideHide:hover{color:var(--fg)}
+
+input.sfe{width:100%;min-width:110px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--fg);padding:3px 6px;font:inherit}
+input.sfe:hover,input.sfe:focus{border-color:var(--line);background:var(--bg2)}

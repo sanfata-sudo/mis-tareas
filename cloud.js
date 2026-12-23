@@ -15,7 +15,7 @@
   const emptySnap = () => ({ lists: {}, members: {}, tasks: {}, state: '' });
   let snap = emptySnap(), started = false, starting = false, pushing = false, again = false, timer = null, retry = null, pullT = null;
 
-  const listData = l => ({ name: l.name, emoji: l.emoji || '', color: l.color, bg: l.bg || 'none', inbox: !!l.inbox, ...(Number.isInteger(l.phase) ? { phase: l.phase } : {}) });
+  const listData = l => ({ name: l.name, emoji: l.emoji || '', color: l.color, bg: l.bg || 'none', inbox: !!l.inbox, ...(Number.isInteger(l.phase) ? { phase: l.phase } : {}), ...(l.dir ? { dir: l.dir } : {}), ...(l.gp ? { gp: l.gp } : {}) });
   const memberEmails = l => (l.members || []).filter(m => m.role !== 'owner').map(m => m.email).sort();
   const sharedTask = t => { const d = { ...t }; PERSONAL.concat(['id', 'listId']).forEach(k => delete d[k]); return d; };
   const personal = t => { const p = {}; PERSONAL.forEach(k => { if (t[k]) p[k] = t[k]; }); return p; };
