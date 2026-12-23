@@ -474,3 +474,6 @@ html[data-theme=dark]{--accent:color-mix(in srgb,var(--accent-base,#4f46e5) 78%,
 #main>.lflt{max-width:calc(var(--mw) - 88px)}
 @media(max-width:860px){#main>.lflt{width:auto;max-width:none}}
 .tprog{max-width:420px}
+
+.sideHide{margin:0 0 4px;color:var(--mut);font-size:13px}
+.sideHide:hover{color:var(--fg)}
