@@ -466,3 +466,11 @@ html[data-theme=dark]{--accent:color-mix(in srgb,var(--accent-base,#4f46e5) 78%,
 .alertBar button[data-x]{color:var(--mut);font-weight:400}
 .nav .ic:not(:has(.si)){filter:grayscale(1);opacity:.62}
 .nav:hover .ic:not(:has(.si)),.nav.on .ic:not(:has(.si)){filter:none;opacity:1}
+
+/* ===== columna central más ancha ===== */
+:root{--mw:1560px}
+#main:not(:has(.cal,.dash,.fboard,.cweek))>.mhead,#main:not(:has(.cal,.dash,.fboard,.cweek))>.scroll{max-width:var(--mw)}
+#main:not(:has(.cal,.dash,.fboard,.cweek))>.addbox{max-width:calc(var(--mw) - 88px)}
+#main>.lflt{max-width:calc(var(--mw) - 88px)}
+@media(max-width:860px){#main>.lflt{width:auto;max-width:none}}
+.tprog{max-width:420px}
