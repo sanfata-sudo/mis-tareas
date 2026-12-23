@@ -528,3 +528,9 @@ input.sfe:hover,input.sfe:focus{border-color:var(--line);background:var(--bg2)}
 .phh .phc{color:var(--mut);font-weight:500;font-size:13px}
 .phs .task{margin:4px 8px}
 .phe{padding:8px 14px}
+
+/* ===== botón claro/oscuro ===== */
+.sideTop{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px}
+.sideTop .sideHide{margin:0;flex:1}
+.themeBtn{margin-left:auto;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:10px;background:var(--card);color:var(--fg);box-shadow:var(--sh1);cursor:pointer}
+.themeBtn:hover{background:var(--hover);color:var(--accent)}

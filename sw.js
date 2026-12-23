@@ -1,4 +1,4 @@
-const V = 'todo-v35';
+const V = 'todo-v36';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'panel.js', 'config.js', 'cloud.js', 'supabase.js', 'icon-192.png', 'icon-512.png', 'extra.js', 'fases.js', 'InterVariable.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

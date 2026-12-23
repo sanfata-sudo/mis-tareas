@@ -105,6 +105,7 @@ const IC = {
   tpl: svg('<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>'),
   set: svg('<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'),
   tag: svg('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/>'),
+  moon: svg('<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>'),
   search: svg('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
 };
 const SMART0 = [['myday', IC.myday, 'Mi día'], ['important', IC.important, 'Importante'], ['planned', IC.planned, 'Planificado'], ['week', IC.week, 'Esta semana'], ['waiting', IC.waiting, 'En espera'], ['all', IC.all, 'Todas']];
@@ -181,7 +182,8 @@ function count(v) { return viewTasks(v).filter(t => !t.done).length; }
 function renderSide() {
   const nav = (v, ic, nm) => `<button class="nav ${ui.view === v ? 'on' : ''}" data-act="view" data-v="${esc(v)}" ${v.startsWith('list:') ? `data-drop="${esc(v.slice(5))}" draggable="true"` : ''}><span class="ic">${ic}</span><span class="nm">${esc(nm)}</span><span class="ct">${count(v) || ''}</span></button>`;
   const cb = cloud.on && cloud.me ? `<div class="cloudBadge">☁️ ${esc(cloud.me)}<br><span>${esc(cloud.status || '')}</span> <button data-act="notifs" title="Avisos">🔔${cloud.unread ? ` <b>${cloud.unread}</b>` : ''}</button> <button data-act="logout">Salir</button></div>` : '';
-  $('#side').innerHTML = `<button class="nav sideHide" data-act="sideHide" title="Para volver a verlo, pulsa ☰ arriba a la izquierda"><span class="ic">«</span><span class="nm">Ocultar menú</span></button>` + cb + `<div class="nav ${ui.view === 'dash' ? 'on' : ''}" role="button" data-act="view" data-v="dash"><span class="ic">${IC.dash}</span><span class="nm">Panel e informes</span></div><div class="nav ${ui.view === 'cal' ? 'on' : ''}" role="button" data-act="view" data-v="cal"><span class="ic">${IC.cal}</span><span class="nm">Calendario</span></div><div class="nav ${ui.view === 'fases' ? 'on' : ''}" role="button" data-act="view" data-v="fases"><span class="ic">${IC.fases}</span><span class="nm">Fases de supletorias</span></div><div class="sep"></div><div class="search"><input id="q" placeholder="Buscar" value="${esc(ui.q)}"><span class="sIc">${IC.search}</span></div>` +
+  const dark = S.settings.theme === 'dark' || (S.settings.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  $('#side').innerHTML = `<div class="sideTop"><button class="nav sideHide" data-act="sideHide" title="Para volver a verlo, pulsa ☰ arriba a la izquierda"><span class="ic">«</span><span class="nm">Ocultar menú</span></button><button class="themeBtn" data-act="theme" title="${dark ? 'Cambiar a claro' : 'Cambiar a oscuro'}" aria-label="${dark ? 'Cambiar a claro' : 'Cambiar a oscuro'}">${dark ? IC.myday : IC.moon}</button></div>` + cb + `<div class="nav ${ui.view === 'dash' ? 'on' : ''}" role="button" data-act="view" data-v="dash"><span class="ic">${IC.dash}</span><span class="nm">Panel e informes</span></div><div class="nav ${ui.view === 'cal' ? 'on' : ''}" role="button" data-act="view" data-v="cal"><span class="ic">${IC.cal}</span><span class="nm">Calendario</span></div><div class="nav ${ui.view === 'fases' ? 'on' : ''}" role="button" data-act="view" data-v="fases"><span class="ic">${IC.fases}</span><span class="nm">Fases de supletorias</span></div><div class="sep"></div><div class="search"><input id="q" placeholder="Buscar" value="${esc(ui.q)}"><span class="sIc">${IC.search}</span></div>` +
     SMART.map(s => nav(s[0], s[1], s[2])).join('') + `<div class="nav ${ui.view === 'suples' ? 'on' : ''}" role="button" data-act="view" data-v="suples"><span class="ic">${IC.suples}</span><span class="nm">Suples</span></div>` + '<div class="sep"></div>' +
     listsSide(nav) +
     (allTags().length ? '<div class="sep"></div><div class="secS">Temáticas</div>' + allTags().map(g => nav('tag:' + g, IC.tag, g)).join('') : '') +
@@ -373,6 +375,7 @@ document.addEventListener('click', async e => {
   if (!act) return;
   const rowEl = e.target.closest('.task'), t = rowEl ? T(rowEl.dataset.id) : null, sel = T(ui.sel);
   switch (act) {
+    case 'theme': { const dk = S.settings.theme === 'dark' || (S.settings.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); S.settings.theme = dk ? 'light' : 'dark'; save(); applyTheme(); renderSide(); break; }
     case 'phToggle': ui.noPh = !ui.noPh; localStorage.setItem('todo.noph', ui.noPh ? '1' : '0'); renderMain(); break;
     case 'phOpen': { const lid = ui.view.slice(5), k = lid + ':' + b.dataset.i, cur = (ui.phOpen ||= {})[k] ?? (+b.dataset.i === faseInfo(L(lid)).fase); ui.phOpen[k] = !cur; renderMain(); break; }
     case 'phGo': { (ui.phOpen ||= {})[ui.view.slice(5) + ':' + b.dataset.i] = true; renderMain(); document.getElementById('ph' + b.dataset.i)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
