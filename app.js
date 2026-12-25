@@ -264,13 +264,15 @@ function renderMain() {
   const raw = viewTasks(v), all = listFlt(raw, v), active = sorted(all.filter(t => !t.done), sortKey), done = sorted(all.filter(t => t.done), 'created').sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
   if (ui.noPh === undefined) ui.noPh = localStorage.getItem('todo.noph') === '1';
   const phOk = !!(list && typeof faseInfo === 'function' && faseInfo(list)), ph = phOk && !ui.noPh ? window.phaseView(list, all) : null;
+  if (ui.noSec === undefined) ui.noSec = localStorage.getItem('todo.nosec') === '1';
+  const secOk = !!(list && !ph && S.tasks.some(t => t.listId === list.id && !t.done && t.sec));
   let sub = v === 'myday' ? `<span class="sub">${new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</span>` : '';
   if (list || v.startsWith('tag:')) { const rd = raw.filter(t => t.done).length, pc = Math.round(rd / Math.max(1, raw.length) * 100); sub = `<span class="sub">${rd} de ${raw.length} completadas · ${pc}%${list && cloud.on && list.members?.length > 1 ? ' · 👥 ' + list.members.length : ''}</span>${bar(pc, 'big')}`; }
   const menus = {
     sort: SORTS.map(s => `<button class="${sortKey === s[0] ? 'on' : ''}" data-act="sort" data-k="${s[0]}">${sortKey === s[0] ? '✓ ' : ''}${s[1]}</button>`).join(''),
     list: `${cloud.on ? '<button data-act="share">👥 Compartir lista</button>' : ''}<button data-act="editList">✎ Editar lista y tema</button><button data-act="dupList">⧉ Duplicar lista</button><button data-act="clearDone">🧹 Quitar tareas completadas</button>${list && !list.inbox ? `<button class="danger" data-act="delList">${cloud.on && list.owner !== cloud.meId ? '🚪 Salir de la lista' : '🗑 Eliminar lista'}</button>` : ''}`,
   };
-  const tools = `<div class="tools">${v === 'myday' ? `<button data-act="sugg">💡 Sugerencias</button>` : ''}${phOk ? `<button data-act="phToggle">${ui.noPh ? '▤ Por fases' : '☰ Lista plana'}</button>` : ''}<button data-act="fltToggle" class="${fltN(v) ? 'on' : ''}">⚲ Filtrar${fltN(v) ? ` (${fltN(v)})` : ''}</button><button data-act="menu" data-m="sort">⇅ Ordenar</button>${list ? '<button data-act="menu" data-m="list">⋯</button>' : ''}${ui.menu ? `<div class="menu">${menus[ui.menu]}</div>` : ''}</div>`;
+  const tools = `<div class="tools">${v === 'myday' ? `<button data-act="sugg">💡 Sugerencias</button>` : ''}${secOk ? `<button data-act="secView">${ui.noSec ? '▤ Por secciones' : '☰ Todas'}</button>` : ''}${phOk ? `<button data-act="phToggle">${ui.noPh ? '▤ Por fases' : '☰ Lista plana'}</button>` : ''}<button data-act="fltToggle" class="${fltN(v) ? 'on' : ''}">⚲ Filtrar${fltN(v) ? ` (${fltN(v)})` : ''}</button><button data-act="menu" data-m="sort">⇅ Ordenar</button>${list ? '<button data-act="menu" data-m="list">⋯</button>' : ''}${ui.menu ? `<div class="menu">${menus[ui.menu]}</div>` : ''}</div>`;
   let body = '';
   if (v === 'planned') {
     const g = { 'Atrasadas': [], 'Hoy': [], 'Mañana': [], 'Esta semana': [], 'Más adelante': [] }, t0 = today();
@@ -281,7 +283,7 @@ function renderMain() {
     active.forEach(t => { const n = dayDiff(t.due, t0), k = n < 0 ? 'Atrasadas' : n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : dn(t.due); (g[k] ||= []).push(t); });
     body = Object.entries(g).map(([k, a]) => `<div class="secH">${k} <span class="ct">${a.length}</span></div>` + a.map(t => row(t)).join('')).join('');
   } else if (ph) body = ph.html;
-  else if (list && active.some(t => t.sec)) {
+  else if (list && secOk && !ui.noSec) {
     ui.secOff ||= new Set(JSON.parse(localStorage.getItem('todo.secoff') || '[]'));
     const g = new Map([['', []]]); active.forEach(t => { if (!g.has(t.sec || '')) g.set(t.sec || '', []); g.get(t.sec || '').push(t); });
     body = [...g].filter(([k, a]) => a.length || k).map(([k, a]) => { const key = list.id + '|' + k, off = ui.secOff.has(key); return (k ? `<div class="secH secG" data-act="secToggle" data-k="${esc(key)}" data-sec="${esc(k)}" style="cursor:pointer">${off ? '▸' : '▾'} ${esc(k)} <span class="ct">${a.length}</span></div>` : (g.size > 1 ? `<div class="secH secG" data-sec="" style="opacity:.7">Sin sección <span class="ct">${a.length}</span></div>` : '')) + (off ? '' : a.map(t => row(t)).join('')); }).join('');
@@ -391,6 +393,7 @@ document.addEventListener('click', async e => {
     case 'open': ui.sel = t.id; render(); break;
     case 'closeDet': ui.sel = null; render(); break;
     case 'newStar': ui.newStar = !ui.newStar; b.classList.toggle('on', ui.newStar); b.textContent = ui.newStar ? '★' : '☆'; break;
+    case 'secView': ui.noSec = !ui.noSec; localStorage.setItem('todo.nosec', ui.noSec ? '1' : '0'); renderMain(); break;
     case 'secToggle': { ui.secOff ||= new Set(); const k = b.dataset.k; ui.secOff.has(k) ? ui.secOff.delete(k) : ui.secOff.add(k); localStorage.setItem('todo.secoff', JSON.stringify([...ui.secOff])); renderMain(); break; }
     case 'toggleDone': ui.showDone[ui.view] = !ui.showDone[ui.view]; renderMain(); break;
     case 'sugg': ui.sugg = !ui.sugg; renderMain(); break;
