@@ -51,7 +51,7 @@ function fresh() {
 }
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch { S = fresh(); }
-function normTask(t) { t.tags ||= []; t.assignees ||= []; t.coordinator ||= ''; t.createdBy ||= ''; t.timeLog ||= []; t.timer ||= null; t.estimate ||= 0; t.start ||= ''; t.pct ||= 0; t.wait ||= ''; t.waitSince ||= ''; return t; }
+function normTask(t) { t.tags ||= []; t.assignees ||= []; t.coordinator ||= ''; t.createdBy ||= ''; t.timeLog ||= []; t.timer ||= null; t.estimate ||= 0; t.start ||= ''; t.pct ||= 0; t.wait ||= ''; t.waitSince ||= ''; t.sec ||= ''; return t; }
 S.settings = Object.assign(fresh().settings, S.settings); S.templates ||= []; (S.tasks ||= []).forEach(normTask);
 const save = () => { localStorage.setItem(KEY, JSON.stringify(S)); cloud.onSave?.(); };
 const gcid = () => S.settings.clientId || window.TODO_CONFIG?.googleClientId || '';
@@ -281,7 +281,11 @@ function renderMain() {
     active.forEach(t => { const n = dayDiff(t.due, t0), k = n < 0 ? 'Atrasadas' : n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : dn(t.due); (g[k] ||= []).push(t); });
     body = Object.entries(g).map(([k, a]) => `<div class="secH">${k} <span class="ct">${a.length}</span></div>` + a.map(t => row(t)).join('')).join('');
   } else if (ph) body = ph.html;
-  else body = active.map(t => row(t)).join('');
+  else if (list && active.some(t => t.sec)) {
+    ui.secOff ||= new Set(JSON.parse(localStorage.getItem('todo.secoff') || '[]'));
+    const g = new Map([['', []]]); active.forEach(t => { if (!g.has(t.sec || '')) g.set(t.sec || '', []); g.get(t.sec || '').push(t); });
+    body = [...g].filter(([k, a]) => a.length || k).map(([k, a]) => { const key = list.id + '|' + k, off = ui.secOff.has(key); return (k ? `<div class="secH secG" data-act="secToggle" data-k="${esc(key)}" data-sec="${esc(k)}" style="cursor:pointer">${off ? '▸' : '▾'} ${esc(k)} <span class="ct">${a.length}</span></div>` : (g.size > 1 ? `<div class="secH secG" data-sec="" style="opacity:.7">Sin sección <span class="ct">${a.length}</span></div>` : '')) + (off ? '' : a.map(t => row(t)).join('')); }).join('');
+  } else body = active.map(t => row(t)).join('');
   if (!active.length && !done.length) body = `<div class="empty">${v.startsWith('q:') ? 'Sin resultados' : 'Nada por aquí. Añade una tarea arriba.'}</div>`;
   let sugg = '';
   if (v === 'myday' && ui.sugg) {
@@ -323,7 +327,7 @@ function datesBlock(t) {
   const n = days(t), d = dayNow(t), p = prog(t);
   const plazo = n ? `<div class="pl">${d === 0 ? `Empieza ${fmtDate(t.start)}` : `Día ${d} de ${n}`}${!t.done && p.pct < Math.round(d / n * 100) ? ' <span class="over">· va por detrás del plazo</span>' : ''}</div>${bar(Math.round(d / n * 100), 'plazo')}` : '';
   const manual = p.total ? '' : `<div class="drow"><span class="ic">📈</span><div class="grow">Progreso <input type="range" min="0" max="100" step="10" data-f="pct" value="${t.pct || 0}" ${t.done ? 'disabled' : ''}> <b>${p.pct}%</b></div></div>`;
-  return `<div class="dsec"><div class="drow ${t.start ? 'on' : ''}"><span class="ic">▶</span><div class="grow">Inicio <input type="date" data-f="start" value="${esc(t.start || '')}" ${t.due ? `max="${t.due}"` : ''}>${n ? ` <span class="tmeta">${n} ${n === 1 ? 'día' : 'días'} hasta el fin (📅)</span>` : ''}</div>${t.start ? '<button class="x" data-act="startClr" title="Quitar inicio">✕</button>' : ''}</div>${plazo ? `<div class="progBlock">${plazo}</div>` : ''}${manual}<div class="drow ${t.wait ? 'on' : ''}"><span class="ic">⏸️</span><div class="grow">En espera de <input type="text" data-f="wait" value="${esc(t.wait)}" placeholder="p. ej. la directora, otro servicio…" style="min-width:180px">${t.waitSince ? ` <span class="tmeta">desde ${fmtDate(t.waitSince)}</span>` : ''}</div>${t.wait ? '<button class="pill" data-act="waitClr" title="Ya no depende de otros">✓ Ya está</button>' : ''}</div><div class="drow"><span class="ic">✉️</span><button class="pill" data-act="mailTask">Enviar recordatorio por correo</button></div></div>`;
+  return `<div class="dsec"><div class="drow ${t.start ? 'on' : ''}"><span class="ic">▶</span><div class="grow">Inicio <input type="date" data-f="start" value="${esc(t.start || '')}" ${t.due ? `max="${t.due}"` : ''}>${n ? ` <span class="tmeta">${n} ${n === 1 ? 'día' : 'días'} hasta el fin (📅)</span>` : ''}</div>${t.start ? '<button class="x" data-act="startClr" title="Quitar inicio">✕</button>' : ''}</div>${plazo ? `<div class="progBlock">${plazo}</div>` : ''}${manual}<div class="drow ${t.sec ? 'on' : ''}"><span class="ic">🗂</span><div class="grow">Sección <input type="text" data-f="sec" list="secDl" value="${esc(t.sec || '')}" placeholder="p. ej. Pendientes de la directora…"><datalist id="secDl">${[...new Set(S.tasks.filter(x => x.listId === t.listId && x.sec).map(x => x.sec))].map(x => `<option value="${esc(x)}">`).join('')}</datalist></div></div><div class="drow ${t.wait ? 'on' : ''}"><span class="ic">⏸️</span><div class="grow">En espera de <input type="text" data-f="wait" value="${esc(t.wait)}" placeholder="p. ej. la directora, otro servicio…" style="min-width:180px">${t.waitSince ? ` <span class="tmeta">desde ${fmtDate(t.waitSince)}</span>` : ''}</div>${t.wait ? '<button class="pill" data-act="waitClr" title="Ya no depende de otros">✓ Ya está</button>' : ''}</div><div class="drow"><span class="ic">✉️</span><button class="pill" data-act="mailTask">Enviar recordatorio por correo</button></div></div>`;
 }
 function stepRow(s) { return `<div class="step ${s.done ? 'done' : ''}" data-sid="${s.id}"><button class="chk" data-act="stepToggle">✓</button><input type="text" data-f="step" value="${esc(s.t)}"><button class="x" data-act="mailStep" title="Enviar recordatorio de este paso por correo">✉️</button><button class="x" data-act="stepDel">✕</button></div>`; }
 function renderDetail() {
@@ -387,6 +391,7 @@ document.addEventListener('click', async e => {
     case 'open': ui.sel = t.id; render(); break;
     case 'closeDet': ui.sel = null; render(); break;
     case 'newStar': ui.newStar = !ui.newStar; b.classList.toggle('on', ui.newStar); b.textContent = ui.newStar ? '★' : '☆'; break;
+    case 'secToggle': { ui.secOff ||= new Set(); const k = b.dataset.k; ui.secOff.has(k) ? ui.secOff.delete(k) : ui.secOff.add(k); localStorage.setItem('todo.secoff', JSON.stringify([...ui.secOff])); renderMain(); break; }
     case 'toggleDone': ui.showDone[ui.view] = !ui.showDone[ui.view]; renderMain(); break;
     case 'sugg': ui.sugg = !ui.sugg; renderMain(); break;
     case 'addDay': e.stopPropagation(); t.myDay = today(); save(); render(); break;
@@ -476,6 +481,7 @@ document.addEventListener('change', async e => {
   if (!f || !t) return;
   const v = e.target.value;
   if (f === 'pct') { t.pct = Math.min(100, Math.max(0, +v || 0)); save(); render(); return; }
+  if (f === 'sec') { t.sec = v.trim(); save(); renderMain(); queueSync(t.id); return; }
   if (f === 'wait') { t.wait = v.trim(); t.waitSince = t.wait ? (t.waitSince || today()) : ''; save(); renderMain(); return; }
   if (f === 'start') { t.start = v; save(); render(); queueSync(t.id); return; }
   if (f === 'title') { if (!v.trim()) { e.target.value = t.title; return; } queueSync(t.id); return; }
