@@ -546,3 +546,11 @@ input.sfe:hover,input.sfe:focus{border-color:var(--line);background:var(--bg2)}
   #main:not(:has(.cal,.dash,.fboard,.cweek))>.mhead,#main:not(:has(.cal,.dash,.fboard,.cweek))>.scroll{max-width:none!important}
   .task{padding:9px 10px}
 }
+@media(max-width:860px){
+  .mhead{flex-wrap:wrap;align-items:center;row-gap:4px}
+  .mhead h1{flex:1 1 calc(100% - 44px);min-width:0;overflow-wrap:anywhere}
+  .mhead .tools{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:2px;position:relative}
+  .addbox input[type=date]{width:104px;font-size:12px}
+  .addbox{overflow:hidden}
+  .phh .phn{font-size:13px}
+}
