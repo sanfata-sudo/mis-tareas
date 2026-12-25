@@ -534,3 +534,15 @@ input.sfe:hover,input.sfe:focus{border-color:var(--line);background:var(--bg2)}
 .sideTop .sideHide{margin:0;flex:1}
 .themeBtn{margin-left:auto;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:10px;background:var(--card);color:var(--fg);box-shadow:var(--sh1);cursor:pointer}
 .themeBtn:hover{background:var(--hover);color:var(--accent)}
+
+/* ===== móvil: la cuadrícula de escritorio no debe ganar a la de móvil ===== */
+@media(max-width:860px){
+  #app,#app.det{grid-template-columns:minmax(0,1fr)!important}
+  #main{min-width:0;width:100%}
+  .mhead{padding:14px 14px 4px!important}
+  .mhead h1{font-size:24px}
+  .addbox{margin:8px 14px 4px!important;width:auto!important;max-width:none!important}
+  .scroll{padding:6px 14px 40px!important}
+  #main:not(:has(.cal,.dash,.fboard,.cweek))>.mhead,#main:not(:has(.cal,.dash,.fboard,.cweek))>.scroll{max-width:none!important}
+  .task{padding:9px 10px}
+}

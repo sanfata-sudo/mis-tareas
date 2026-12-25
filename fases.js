@@ -35,7 +35,7 @@ function renderFases(m) {
       <div class="tprog">${bar(f.pct)}<span>${f.done}/${f.total}</span></div>
       <div class="fm">${d !== null ? `último paso hace ${d} d` : 'sin empezar'}${f.manual ? ` · 📌 a mano <button class="x" data-act="faseAuto" title="Volver a automático (según las tareas)">↺</button>` : ''}${f.manual && f.auto !== f.fase ? ` <span class="over" title="Según las tareas iría en: ${esc(FASES[f.auto][0])}">≠ tareas</span>` : ''}</div></div>`;
   };
-  m.innerHTML = `<div class="mhead"><button class="burger" data-act="burger">☰</button><h1>🧭 Fases de supletorias<span class="sub">${items.length} listas · la fase sale de la primera tarea pendiente (A…K) · arrastra una tarjeta para fijarla a mano</span></h1></div>
+  m.innerHTML = `<div class="mhead"><button class="burger" data-act="burger">☰</button><h1>🧭 Fases de supletorias<span class="sub">${items.length} listas · la fase sale de la primera tarea pendiente (A…K) · arrastra una tarjeta para cambiarla de fase: se marcan las tareas anteriores como hechas (te pide confirmación)</span></h1></div>
     <div class="scroll fboard" id="scroll">${FASES.map((f, i) => { const cs = items.filter(x => x.f.fase === i); return `<section class="fcol" data-fase="${i}" style="--fc:${f[2]};--ft:${f[3]}"><h3><b>${i + 1}</b><span>${esc(f[0])}</span><em>${cs.length}</em></h3>${cs.map(card).join('') || '<div class="hint fempty">—</div>'}</section>`; }).join('')}</div>`;
 }
 document.addEventListener('click', e => {
@@ -49,9 +49,27 @@ document.addEventListener('dragstart', e => { const c = e.target.closest?.('.fca
 document.addEventListener('dragover', e => { if (!fdrag) return; const col = e.target.closest('.fcol'); document.querySelectorAll('.fcol.drop').forEach(x => x.classList.remove('drop')); if (col) { e.preventDefault(); col.classList.add('drop'); } });
 document.addEventListener('drop', e => {
   if (!fdrag) return; const col = e.target.closest('.fcol'), l = L(fdrag); fdrag = null; if (!col || !l) return; e.preventDefault();
-  const i = +col.dataset.fase, f = faseInfo(l); if (i === f.auto) delete l.phase; else l.phase = i;
-  save(); renderMain(); toast(`${l.name} → ${FASES[i][0]}`);
+  faseMove(l, +col.dataset.fase);
 });
+// Mover una lista a la fase i: marca como hechas las tareas de las fases anteriores y reabre las de la fase i en adelante (con confirmación y deshacer).
+function faseMove(l, i) {
+  const f = faseInfo(l); if (!f || i === f.fase) return;
+  const cs = S.tasks.filter(t => t.listId === l.id).map(t => { const c = codeOf(t); return c ? { t, k: FASES.findIndex(x => x[1](c)) } : null; }).filter(x => x && x.k >= 0);
+  const hacer = cs.filter(x => x.k < i && !x.t.done && canManage(x.t)).map(x => x.t), reabrir = cs.filter(x => x.k >= i && x.t.done && canManage(x.t)).map(x => x.t);
+  if ((hacer.length || reabrir.length) && !confirm(`Mover «${l.name.trim()}» a la fase ${i + 1}: ${FASES[i][0]}\n\n• Se marcarán como HECHAS ${hacer.length} tareas (fases anteriores).\n• Se volverán a ABRIR ${reabrir.length} tareas (esta fase en adelante).\n\n¿Continuar?`)) return renderMain();
+  const prev = { phase: l.phase, tasks: [...hacer, ...reabrir].map(t => ({ t, done: t.done, at: t.completedAt })) };
+  hacer.forEach(t => { t.done = true; t.completedAt = Date.now(); }); reabrir.forEach(t => { t.done = false; t.completedAt = null; });
+  if (faseInfo(l).auto === i) delete l.phase; else l.phase = i;
+  prev.tasks.forEach(x => queueSync(x.t.id)); save(); renderMain();
+  document.querySelector('.alertBar.fm')?.remove();
+  const bar = document.createElement('div'); bar.className = 'alertBar fm';
+  bar.innerHTML = `<span><b>${esc(l.name.trim())}</b> → fase ${i + 1}${prev.tasks.length ? ` · ${prev.tasks.length} tareas cambiadas` : ''}</span><button data-u>Deshacer</button><button data-x aria-label="Cerrar">✕</button>`;
+  bar.onclick = e => {
+    if (e.target.dataset.u !== undefined) { prev.tasks.forEach(x => { x.t.done = x.done; x.t.completedAt = x.at; queueSync(x.t.id); }); if (prev.phase === undefined) delete l.phase; else l.phase = prev.phase; save(); render(); toast('Cambio deshecho'); }
+    if (e.target.dataset.u !== undefined || e.target.dataset.x !== undefined) bar.remove();
+  };
+  document.body.appendChild(bar); setTimeout(() => bar.remove(), 20000);
+}
 document.addEventListener('dragend', () => { fdrag = null; document.querySelectorAll('.fcol.drop').forEach(x => x.classList.remove('drop')); });
 
 /* Vista «Suples»: gráficas y tabla de las supletorias (las mismas listas del tablero de fases). */
